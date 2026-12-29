@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PawCare AI — Pet Symptom Checker, Diet, Weight & Wash Tracker | ₹99/month</title>
+<meta name="description" content="Log your pet's symptoms, know if it's serious or small, track diet, ideal weight, wash schedules and daily care. Only ₹99/month. Works on mobile & desktop."/>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+
+<!-- ══════════ LANDING ══════════ -->
+<div id="landing">
+<header class="topnav">
+  <a href="#" class="brand"><span class="brand-paw">🐾</span> PawCare <em>AI</em></a>
+  <nav class="topnav-links">
+    <a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing ₹99</a><a href="#faq">FAQ</a>
+  </nav>
+  <div class="topnav-actions">
+    <button class="btn btn-ghost" onclick="openAuth('login')">Login</button>
+    <button class="btn btn-primary" onclick="openApp()">Open App →</button>
+    <button class="hamb" onclick="document.querySelector('.topnav-links').classList.toggle('open')" aria-label="Menu">☰</button>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-copy">
+    <span class="badge">🐶 India's friendly AI pet-care companion · ₹99/month only</span>
+    <h1>Is your pet <span class="hl">really okay?</span><br>Know in 60 seconds.</h1>
+    <p class="lead">Log symptoms, get a clear <b>Low / Medium / High</b> alert — home care or visit the vet today. Plus diet &amp; ideal-weight check, wash reminders and daily care plans for your dog, cat or bird.</p>
+    <div class="hero-cta">
+      <button class="btn btn-primary btn-lg" onclick="openApp()">Start free · Check my pet 🐾</button>
+      <button class="btn btn-outline btn-lg" onclick="scrollToId('pricing')">See ₹99 plan</button>
+    </div>
+    <div class="hero-proof">
+      <div><b>60 sec</b><span>symptom check</span></div><div><b>₹99</b><span>per month, all pets*</span></div><div><b>24×7</b><span>no appointment needed</span></div>
+    </div>
+    <p class="tiny-note">No card needed to try · Works on phone &amp; computer · Cancel anytime</p>
+  </div>
+
+  <!-- ANIMATED PET STAGE -->
+  <div class="pet-stage" id="petStage">
+    <div class="stage-sky">
+      <span class="cloud c1"></span><span class="cloud c2"></span><span class="sun">☀️</span>
+      <span class="float-heart h1">❤</span><span class="float-heart h2">❤</span><span class="float-paw p1">🐾</span><span class="float-paw p2">🐾</span><span class="float-ball">🎾</span>
+    </div>
+
+    <div class="pet-toggle" role="tablist" aria-label="Choose pet">
+      <button class="ptog active" data-pet="dog" onclick="switchMascot('dog',this)">🐶 Dog</button>
+      <button class="ptog" data-pet="cat" onclick="switchMascot('cat',this)">🐱 Cat</button>
+    </div>
+
+    <!-- DOG SVG -->
+    <div class="mascot-wrap" id="mascotDog">
+      <svg class="mascot dog-svg" viewBox="0 0 340 300" role="img" aria-label="Animated happy dog">
+        <ellipse class="shadow-ellipse" cx="170" cy="272" rx="95" ry="16" fill="#000" opacity=".12"/>
+        <!-- tail -->
+        <g class="tail tail-dog"><path d="M258 165 Q305 130 300 88 Q296 65 278 70 Q262 76 268 105 Q272 132 248 150 Z" fill="#D97706"/><path d="M278 70 Q262 76 268 105 Q270 118 262 128 Q285 95 278 70" fill="#FEF3C7"/></g>
+        <!-- legs -->
+        <rect x="105" y="218" width="30" height="48" rx="14" fill="#B45309"/><rect x="205" y="218" width="30" height="48" rx="14" fill="#B45309"/>
+        <ellipse cx="116" cy="268" rx="22" ry="10" fill="#92400E"/><ellipse cx="224" cy="268" rx="22" ry="10" fill="#92400E"/>
+        <!-- body -->
+        <ellipse class="body-bounce" cx="170" cy="185" rx="105" ry="68" fill="#F59E0B"/>
+        <ellipse cx="170" cy="198" rx="62" ry="44" fill="#FEF3C7"/>
+        <!-- front paw wave -->
+        <g class="paw-wave"><rect x="78" y="150" width="28" height="62" rx="14" fill="#F59E0B" transform="rotate(28 92 180)"/><ellipse cx="72" cy="150" rx="17" ry="14" fill="#FEF3C7" transform="rotate(28 72 150)"/></g>
+        <rect x="228" y="185" width="28" height="55" rx="14" fill="#D97706"/>
+        <!-- collar -->
+        <path d="M98 118 Q150 148 202 118 L198 142 Q150 168 102 142Z" fill="#0F766E"/><circle cx="150" cy="152" r="10" fill="#FBBF24"/><text x="150" y="157" text-anchor="middle" font-size="11">🐾</text>
+        <!-- head -->
+        <g class="head-bob">
+          <ellipse cx="85" cy="95" rx="26" ry="52" fill="#92400E" class="ear ear-l"/>
+          <ellipse cx="215" cy="95" rx="26" ry="52" fill="#92400E" class="ear ear-r"/>
+          <circle cx="150" cy="92" r="72" fill="#FBBF24"/>
+          <ellipse cx="150" cy="122" rx="42" ry="32" fill="#FEF3C7"/>
+          <g class="eye eye-l"><circle cx="118" cy="84" r="11" fill="#1C1917"/><circle cx="122" cy="80" r="4" fill="#fff"/></g>
+          <g class="eye eye-r"><circle cx="182" cy="84" r="11" fill="#1C1917"/><circle cx="186" cy="80" r="4" fill="#fff"/></g>
+          <ellipse cx="150" cy="108" rx="14" ry="10" fill="#1C1917"/><path d="M150 118 Q150 130 136 132 M150 118 Q150 130 164 132" stroke="#1C1917" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path class="tongue" d="M138 132 Q150 162 162 132 Q150 140 138 132Z" fill="#F87171"/>
+          <circle cx="92" cy="112" r="10" fill="#FCA5A5" opacity=".65"/><circle cx="208" cy="112" r="10" fill="#FCA5A5" opacity=".65"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- CAT SVG -->
+    <div class="mascot-wrap hidden" id="mascotCat">
+      <svg class="mascot cat-svg" viewBox="0 0 340 300" role="img" aria-label="Animated happy cat">
+        <ellipse cx="170" cy="272" rx="90" ry="16" fill="#000" opacity=".12"/>
+        <path class="tail tail-cat" d="M255 230 Q320 210 305 135 Q300 105 278 112 Q258 118 268 150 Q278 185 240 200Z" fill="#EA580C"/>
+        <rect x="112" y="220" width="26" height="42" rx="12" fill="#C2410C"/><rect x="202" y="220" width="26" height="42" rx="12" fill="#C2410C"/>
+        <ellipse cx="170" cy="195" rx="98" ry="62" fill="#F97316"/><ellipse cx="170" cy="206" rx="56" ry="40" fill="#FFF7ED"/>
+        <g class="head-bob">
+          <path d="M95 78 L82 22 L135 48Z" fill="#EA580C"/><path d="M205 78 L218 22 L165 48Z" fill="#EA580C"/>
+          <path d="M102 64 L96 36 L120 52Z" fill="#FECACA"/><path d="M198 64 L204 36 L180 52Z" fill="#FECACA"/>
+          <circle cx="150" cy="105" r="68" fill="#FB923C"/>
+          <g class="eye eye-l"><circle cx="122" cy="100" r="11" fill="#0F766E"/><ellipse cx="122" cy="100" rx="3" ry="8" fill="#1C1917"/></g>
+          <g class="eye eye-r"><circle cx="178" cy="100" rx="11" ry="11" fill="#0F766E"/><ellipse cx="178" cy="100" rx="3" ry="8" fill="#1C1917"/></g>
+          <path d="M142 118 L158 118 L150 128Z" fill="#F87171"/>
+          <path d="M150 128 Q150 138 138 139 M150 128 Q150 138 162 139" stroke="#1C1917" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <g stroke="#9A3412" stroke-width="3" stroke-linecap="round"><path d="M72 108 L104 114"/><path d="M74 130 L104 126"/><path d="M228 108 L196 114"/><path d="M226 130 L196 126"/></g>
+          <circle cx="98" cy="124" r="10" fill="#FCA5A5" opacity=".6"/><circle cx="202" cy="124" r="10" fill="#FCA5A5" opacity=".6"/>
+        </g>
+        <path d="M108 152 Q150 176 192 152 L188 170 Q150 190 112 170Z" fill="#0F766E"/><circle cx="150" cy="178" r="9" fill="#FBBF24"/>
+      </svg>
+    </div>
+
+    <div class="speech-bubble" id="speechBubble">Woof! I'm happy &amp; healthy today 🐶<br><small id="speechSub">Tail wagging = no stress, good mood!</small></div>
+    <div class="stage-ground"></div>
+    <div class="mini-cards">
+      <div class="mini-card"><span>🌡</span><b>Symptom Check</b><small>Low · Medium · High alert</small></div>
+      <div class="mini-card"><span>⚖️</span><b>Weight</b><small id="miniWeight">Ideal range checked</small></div>
+      <div class="mini-card"><span>🫧</span><b>Next Wash</b><small id="miniWash">In 6 days</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" class="section">
+  <p class="eyebrow">Everything your pet needs</p><h2>One app for health, food, wash &amp; daily care</h2>
+  <div class="feature-grid">
+    <div class="fcard" onclick="openApp('symptoms')"><div class="fic" style="background:#FEF2F2">🩺</div><h3>AI Symptom Checker</h3><p>Tick symptoms like vomiting, cough, not eating. Instantly see — <b>small problem (home care)</b> or <b>big problem (vet today)</b>, with red-flag warnings.</p><span class="flink">Check symptoms →</span></div>
+    <div class="fcard" onclick="openApp('diet')"><div class="fic" style="background:#FFFBEB">🥣</div><h3>Diet &amp; Weight Checker</h3><p>Enter weight &amp; breed. Get ideal weight range, daily calories, cups of food and a morning/evening meal plan — veg or non-veg.</p><span class="flink">Check weight →</span></div>
+    <div class="fcard" onclick="openApp('wash')"><div class="fic" style="background:#ECFDF5">🫧</div><h3>Wash &amp; Grooming</h3><p>Never miss a bath again. Smart wash schedule by coat type, step-by-step wash checklist and bath history.</p><span class="flink">Plan a wash →</span></div>
+    <div class="fcard" onclick="openApp('care')"><div class="fic" style="background:#FFF7ED">⏰</div><h3>Daily Care Reminders</h3><p>Vaccination, deworming, flea control, brushing, water &amp; walk — tick them off daily like a progress game.</p><span class="flink">See reminders →</span></div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section id="how" class="section alt">
+  <p class="eyebrow">Simple, even for first-time pet parents</p><h2>How PawCare works</h2>
+  <div class="steps">
+    <div class="step"><span>1</span><h3>Add your pet</h3><p>Name, type, breed, age &amp; weight — 30 seconds.</p></div>
+    <div class="step"><span>2</span><h3>Log what's happening</h3><p>Pick symptoms or add today's weight / bath.</p></div>
+    <div class="step"><span>3</span><h3>Get a clear answer</h3><p>Home care steps <b>or</b> “Visit vet today” — no confusion.</p></div>
+    <div class="step"><span>4</span><h3>Follow daily care</h3><p>Food, wash &amp; reminders keep your pet fit.</p></div>
+  </div>
+  <div class="demo-strip">
+    <div><b>🤔 “My dog isn't eating today”</b><span>→ PawCare asks 3 follow-up things, then says: Medium alert · watch 24 hrs · try soft food · vet if vomiting continues.</span></div>
+    <div><b>🚨 “Dog is breathing fast + very tired”</b><span>→ High / Urgent alert · Visit a vet today · keep calm, don't force food or exercise.</span></div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing" class="section">
+  <p class="eyebrow">One simple plan</p><h2>₹99/month. That's it.</h2><p class="sub">Less than one pizza — for your pet's health every day.</p>
+  <div class="pricing-wrap">
+    <div class="price-card featured">
+      <span class="popular">⭐ POPULAR · MOST PET PARENTS CHOOSE THIS</span>
+      <h3>PawCare Pro</h3><div class="price"><b>₹99</b><span>/month</span></div>
+      <p class="price-note">or ₹999/year (2 months free)</p>
+      <ul>
+        <li>✅ Unlimited symptom checks (AI triage)</li><li>✅ Diet plan + ideal weight &amp; calories</li><li>✅ Wash schedule + grooming checklist</li><li>✅ Vaccination &amp; care reminders</li><li>✅ Multiple pets (up to 5)</li><li>✅ Health history &amp; weight tracking</li>
+      </ul>
+      <button class="btn btn-primary btn-lg btn-block" onclick="openApp('pricing')">Start with ₹99 plan →</button>
+      <small>Pay via UPI / Cards · Cancel anytime · No domain/calling needed</small>
+    </div>
+    <div class="price-card">
+      <h3>Free Trial</h3><div class="price"><b>₹0</b><span>/7 days</span></div>
+      <p class="price-note">Try everything first</p>
+      <ul><li>✅ 3 symptom checks</li><li>✅ 1 pet profile</li><li>✅ Basic weight checker</li><li>✅ Wash reminder</li><li class="no">❌ Full diet chart</li><li class="no">❌ Unlimited history</li></ul>
+      <button class="btn btn-outline btn-lg btn-block" onclick="openApp()">Try free</button>
+    </div>
+  </div>
+  <p class="tiny-note" style="text-align:center">*Demo checkout on this version — connect Razorpay/Stripe before real payments. See README.</p>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="section alt narrow">
+  <p class="eyebrow">Questions</p><h2>FAQ</h2>
+  <details><summary>Can PawCare replace my vet?</summary><p>No. PawCare helps you understand urgency and home care, but it is <b>not a diagnosis</b>. For high/urgent alerts, breathing trouble, injury, seizures or no improvement — always visit a vet.</p></details>
+  <details><summary>Which pets can I add?</summary><p>Dogs, cats, birds, rabbits and others. Diet &amp; ideal-weight guidance is strongest for dogs and cats.</p></details>
+  <details><summary>Does it work on my phone?</summary><p>Yes — fully responsive on mobile &amp; desktop (Windows/Mac). Add pets and data is saved on your device in this demo.</p></details>
+  <details><summary>How do I put this on Vercel without a domain?</summary><p>Push this folder to GitHub → vercel.com → Import → Deploy. You get a free <code>your-project.vercel.app</code> link instantly. See README.md.</p></details>
+</section>
+
+<footer class="footer"><div class="brand">🐾 PawCare AI</div><p>Made with ❤️ for pet parents in India · ₹99/month · Not a substitute for veterinary advice. In emergency, visit nearest vet / hospital.</p><small>© 2026 PawCare AI · Demo SaaS starter — connect real AI, payments &amp; database before launch.</small></footer>
+</div>
+
+<!-- ══════════ APP ══════════ -->
+<div id="app" class="hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand light" onclick="goLanding()">🐾 PawCare <em>AI</em></div>
+    <div class="user-chip" id="userChip"></div>
+    <nav class="side-nav" id="sideNav">
+      <button data-page="dashboard" class="active" onclick="showPage('dashboard',this)">🏠 Dashboard</button>
+      <button data-page="symptoms" onclick="showPage('symptoms',this)">🩺 Symptom Checker</button>
+      <button data-page="diet" onclick="showPage('diet',this)">🥣 Diet &amp; Weight</button>
+      <button data-page="wash" onclick="showPage('wash',this)">🫧 Wash &amp; Grooming</button>
+      <button data-page="care" onclick="showPage('care',this)">⏰ Care Reminders</button>
+      <button data-page="pets" onclick="showPage('pets',this)">🐾 My Pets</button>
+      <button data-page="pricing" onclick="showPage('pricing',this)">👑 Plan · ₹99</button>
+    </nav>
+    <div class="side-plan" id="sidePlan"></div>
+    <button class="btn btn-ghost-light" onclick="goLanding()">← Back to website</button>
+    <button class="btn btn-ghost-light" onclick="logout()">Logout</button>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar(false)"></div>
+
+  <main class="main">
+    <header class="app-topbar">
+      <button class="hamb dark" onclick="toggleSidebar(true)">☰</button>
+      <div><h2 id="pageTitle">Dashboard</h2><p id="pageSub">Namaste! Here's how your pet is doing today.</p></div>
+      <select id="petSelector" onchange="onPetChange()" aria-label="Select pet"></select>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section class="page" id="page-dashboard">
+      <div id="dashPetCards" class="pet-cards"></div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><h3>⚖️ Weight progress</h3><button class="linkbtn" onclick="showPage('diet')">Open diet →</button></div>
+          <div id="weightChart"></div><p id="weightSummary" class="muted"></p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>⏰ Today's care</h3><button class="linkbtn" onclick="showPage('care')">All reminders →</button></div>
+          <div id="dashTasks"></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><h3>🩺 Recent symptom checks</h3><button class="linkbtn" onclick="showPage('symptoms')">New check →</button></div>
+          <div id="dashLogs"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>🫧 Wash &amp; next care</h3><button class="linkbtn" onclick="showPage('wash')">Wash plan →</button></div>
+          <div id="dashWash"></div>
+        </div>
+      </div>
+      <div class="quick-actions">
+        <button onclick="showPage('symptoms')">🩺 Check symptoms</button>
+        <button onclick="showPage('diet')">🥣 Diet &amp; weight</button>
+        <button onclick="showPage('wash')">🫧 Log a wash</button>
+        <button onclick="showPage('care')">✅ Daily care</button>
+      </div>
+    </section>
+
+    <!-- SYMPTOMS -->
+    <section class="page hidden" id="page-symptoms">
+      <div class="card">
+        <h3>🩺 Log symptoms — is it serious or small?</h3>
+        <p class="muted">Tick everything you notice today. PawCare AI uses symptom scoring + red flags to guide you. This is guidance, not diagnosis.</p>
+        <label class="flabel">What is happening? (select all that apply)</label>
+        <div id="symptomGrid" class="symptom-grid"></div>
+        <div class="form-row">
+          <div><label>Since when?</label><select id="symSince"><option value="today">Today / last few hours</option><option value="1day">1 day</option><option value="2days">2–3 days</option><option value="week">More than a week</option></select></div>
+          <div><label>Appetite today</label><select id="symAppetite"><option value="normal">Eating normally</option><option value="less">Eating less</option><option value="none">Not eating at all</option></select></div>
+          <div><label>Energy level</label><select id="symEnergy"><option value="normal">Normal / playful</option><option value="low">Less active / sleepy</option><option value="verylow">Very tired, barely moving</option></select></div>
+        </div>
+        <label>Notes (optional) — e.g. “vomited twice after food”</label>
+        <textarea id="symNotes" rows="2" placeholder="Write anything you noticed…"></textarea>
+        <button class="btn btn-primary btn-lg btn-block" onclick="runSymptomCheck()">🔍 Check — Serious or Small?</button>
+      </div>
+      <div id="symptomResult"></div>
+    </section>
+
+    <!-- DIET -->
+    <section class="page hidden" id="page-diet">
+      <div class="grid2">
+        <div class="card">
+          <h3>🥣 Diet &amp; Weight Checker</h3><p class="muted">We auto-fill from your pet profile. Change anytime.</p>
+          <label>Current weight (kg)</label><input type="number" id="dietWeight" step="0.1" min="0.3" placeholder="e.g. 12">
+          <label>Ideal / healthy weight for breed (kg)</label><input type="number" id="dietIdeal" step="0.1" min="0.3" placeholder="e.g. 10">
+          <div class="quick-breeds" id="quickBreeds"></div>
+          <label>Age group</label><select id="dietAge"><option value="puppy">Puppy / Kitten (&lt;6 months)</option><option value="adult" selected>Adult</option><option value="senior">Senior (7+ years)</option></select>
+          <label>Activity</label><select id="dietActivity"><option value="low">Low — mostly indoors</option><option value="normal" selected>Normal — daily walks/play</option><option value="high">High — very active / working</option></select>
+          <label>Food preference</label><select id="dietPref"><option value="nonveg">Non-veg (chicken/egg/fish liked)</option><option value="veg">Veg only</option><option value="mixed">Mixed — whichever is available</option></select>
+          <label>Goal</label><select id="dietGoal"><option value="maintain">Maintain healthy weight</option><option value="lose">Lose some weight (slow &amp; safe)</option><option value="gain">Gain healthy weight</option></select>
+          <button class="btn btn-primary btn-lg btn-block" onclick="runDietCheck()">⚖️ Calculate diet &amp; weight status</button>
+        </div>
+        <div id="dietResult"><div class="card empty"><div class="empty-icon">🥣</div><h3>Your diet plan will appear here</h3><p>Enter weight and press calculate to see ideal range, daily calories, cups per day and a simple meal timetable.</p></div></div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>💡 Feeding golden rules</h3><div class="rules"><div>🕐 Same time daily — pets love routine</div><div>💧 Fresh water always available</div><div>🚫 No chocolate, grapes, onion, spicy human food</div><div>🍖 Treats = max 10% of daily calories</div><div>⚖️ Weigh every 2 weeks, same time of day</div><div>🦴 Puppies/kittens: 3–4 small meals · Adults: 2 meals</div></div></div>
+    </section>
+
+    <!-- WASH -->
+    <section class="page hidden" id="page-wash">
+      <div class="grid2">
+        <div class="card"><h3>🫧 Wash schedule</h3><div id="washSchedule"></div>
+          <label>Coat type</label><select id="washCoat" onchange="renderWash()"><option value="short">Short coat</option><option value="long">Long / fluffy coat</option><option value="double">Double coat (Husky, Golden etc.)</option><option value="skin">Sensitive / skin issue</option><option value="cat">Cat (usually less bathing)</option></select>
+          <label>Last wash date</label><input type="date" id="washLast" onchange="renderWash()">
+          <label>Shampoo type</label><select id="washShampoo"><option>Pet shampoo (normal)</option><option>Anti-fungal / medicated (vet advised)</option><option>Oatmeal gentle shampoo</option><option>Tearless puppy/kitten shampoo</option></select>
+          <button class="btn btn-primary btn-block" onclick="logWash()">✅ Log wash done today</button>
+        </div>
+        <div class="card"><h3>🚿 Step-by-step wash checklist</h3>
+          <div class="checklist" id="washChecklist">
+            <label><input type="checkbox"> Brush first — remove tangles &amp; loose hair</label>
+            <label><input type="checkbox"> Lukewarm water (not hot) · wet body, avoid eyes/ears</label>
+            <label><input type="checkbox"> Dilute shampoo, massage gently for 2–3 minutes</label>
+            <label><input type="checkbox"> Rinse fully — no shampoo left on skin</label>
+            <label><input type="checkbox"> Dry with towel / low-heat dryer · brush again</label>
+            <label><input type="checkbox"> Ear check, nail trim, treat + praise 🎉</label>
+          </div>
+          <div class="warn-box">⚠️ <b>Never:</b> use human shampoo daily, pour water on face, bathe a sick/stressed pet, or wash within 1 hour of food.</div>
+          <h4 style="margin:16px 0 8px">Bath history</h4><div id="washHistory"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARE -->
+    <section class="page hidden" id="page-care">
+      <div class="grid2">
+        <div class="card"><div class="card-head"><h3>✅ Today's care checklist</h3><span id="careProgressText" class="pill"></span></div>
+          <div class="progress"><div id="careProgress"></div></div><div id="taskList" style="margin-top:12px"></div>
+        </div>
+        <div class="card"><h3>⏰ Upcoming health reminders</h3><div id="upcomingReminders"></div>
+          <h4 style="margin:18px 0 8px">Add your own reminder</h4>
+          <div class="inline-form"><input id="newTaskName" placeholder="e.g. Give deworming tablet"><input type="date" id="newTaskDate"><button class="btn btn-primary" onclick="addTask()">Add</button></div>
+          <div class="warn-box">💉 <b>Vaccination tip:</b> Keep your vet's vaccination card photo in phone. Typical boosters are yearly — ask your vet for your pet's exact schedule. Deworming is usually every 3 months for adults (vet decides).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PETS -->
+    <section class="page hidden" id="page-pets">
+      <div class="grid2">
+        <div class="card"><h3 id="petFormTitle">➕ Add a pet</h3>
+          <input type="hidden" id="petId">
+          <label>Pet name *</label><input id="petName" placeholder="e.g. Bruno">
+          <label>Pet type</label><select id="petType" onchange="updateBreedHint()"><option value="dog">🐶 Dog</option><option value="cat">🐱 Cat</option><option value="bird">🦜 Bird</option><option value="rabbit">🐰 Rabbit</option><option value="other">🐾 Other</option></select>
+          <label>Breed / type</label><input id="petBreed" placeholder="e.g. Labrador, Indie, Persian…"><small id="breedHint" class="muted"></small>
+          <div class="form-row" style="margin-top:8px">
+            <div><label>Age</label><input id="petAge" type="number" min="0" placeholder="Years"><small class="muted">+ months below</small></div>
+            <div><label>Age (months)</label><input id="petAgeM" type="number" min="0" max="11" placeholder="0–11"></div>
+            <div><label>Gender</label><select id="petGender"><option>Male</option><option>Female</option></select></div>
+          </div>
+          <div class="form-row">
+            <div><label>Weight (kg) *</label><input id="petWeight" type="number" step="0.1" min="0.1" placeholder="e.g. 14.5"></div>
+            <div><label>Ideal weight (kg)</label><input id="petIdeal" type="number" step="0.1" placeholder="Auto if breed known"></div>
+          </div>
+          <label>Coat / activity notes</label><select id="petCoat"><option value="short">Short coat · normal activity</option><option value="long">Long / fluffy coat</option><option value="double">Double coat</option><option value="skin">Sensitive skin</option></select>
+          <button class="btn btn-primary btn-lg btn-block" onclick="savePet()">💾 Save pet</button>
+          <button class="btn btn-ghost btn-block" id="cancelEditBtn" onclick="resetPetForm()" style="display:none">Cancel edit</button>
+        </div>
+        <div><div id="allPets"></div>
+          <div class="card" id="weightLogCard"><h3>⚖️ Log today's weight</h3><p class="muted">Track weight every 2 weeks to see progress.</p><div class="inline-form"><input type="number" id="todayWeight" step="0.1" placeholder="Weight in kg"><button class="btn btn-primary" onclick="logWeight()">Log weight</button></div><div id="weightHistoryList" style="margin-top:10px"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING PAGE -->
+    <section class="page hidden" id="page-pricing">
+      <div class="card center"><span class="pill" id="currentPlanPill">Free Trial</span><h3 style="margin-top:10px" id="planHeading">Upgrade to PawCare Pro — ₹99/month</h3><p class="muted">Unlimited symptom checks, full diet charts, 5 pets, complete history &amp; reminders.</p>
+        <div class="plan-toggle"><button class="active" id="togMonthly" onclick="setBilling('monthly')">Monthly · ₹99</button><button id="togYearly" onclick="setBilling('yearly')">Yearly · ₹999 <small>save ₹189</small></button></div>
+        <div class="pay-box"><h4>Pay securely with UPI / Card</h4><p class="muted">Demo checkout — no real money is charged in this starter version.</p>
+          <div class="fake-qr">▦ ▦ ▦<br>UPI QR<br><small>pawcare@upi</small></div>
+          <input id="payName" placeholder="Your name for invoice"><input id="payUpi" placeholder="yourname@okaxis / card number (demo)">
+          <button class="btn btn-primary btn-lg btn-block" id="payBtn" onclick="payNow()">Pay ₹99 &amp; Activate Pro 👑</button>
+          <small class="muted">In real launch: connect Razorpay (UPI, cards, netbanking) — see README. Keep your Transaction ID.</small>
+        </div>
+        <div id="planFeatures" class="rules" style="text-align:left;margin-top:18px"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button data-page="dashboard" class="active" onclick="showPage('dashboard')">🏠<span>Home</span></button>
+    <button data-page="symptoms" onclick="showPage('symptoms')">🩺<span>Symptoms</span></button>
+    <button data-page="diet" onclick="showPage('diet')">🥣<span>Diet</span></button>
+    <button data-page="wash" onclick="showPage('wash')">🫧<span>Wash</span></button>
+    <button data-page="care" onclick="showPage('care')">✅<span>Care</span></button>
+  </nav>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal hidden" id="authModal"><div class="modal-box">
+  <button class="modal-x" onclick="closeModal('authModal')">✕</button>
+  <div class="auth-paw">🐾</div><h3 id="authTitle">Welcome to PawCare AI</h3><p class="muted" id="authSub">Create your free account — takes 20 seconds.</p>
+  <div class="auth-tabs"><button id="tabSignup" class="active" onclick="setAuthMode('signup')">Sign up</button><button id="tabLogin" onclick="setAuthMode('login')">Login</button></div>
+  <label id="nameLabel">Your name</label><input id="authName" placeholder="e.g. Aarav Sharma">
+  <label>Email</label><input id="authEmail" type="email" placeholder="you@example.com">
+  <label>Password</label><input id="authPass" type="password" placeholder="••••••••">
+  <button class="btn btn-primary btn-lg btn-block" id="authBtn" onclick="submitAuth()">Create free account →</button>
+  <button class="btn btn-outline btn-block" onclick="demoLogin()">👀 Try demo account (1 click)</button>
+  <small class="muted">Demo login saves on this device only (localStorage). Connect Firebase/Supabase for real users — see README.</small>
+</div></div>
+
+<!-- PAYMENT SUCCESS MODAL -->
+<div class="modal hidden" id="payModal"><div class="modal-box center">
+  <div class="success-anim">🎉</div><h3>Payment successful!</h3><p id="paySuccessText">Welcome to PawCare Pro 👑</p>
+  <div class="invoice" id="invoiceBox"></div>
+  <button class="btn btn-primary btn-lg btn-block" onclick="closeModal('payModal');showPage('dashboard')">Go to Dashboard →</button>
+</div></div>
+
+<div id="toast"></div>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
