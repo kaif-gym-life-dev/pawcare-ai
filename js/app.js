@@ -313,20 +313,42 @@ function parseSymptomNotes(notes){
 // ── Gemini enrichment (Stage 2): adds AI guidance under the rule-based result; rule level always wins ──
 function enrichSymptomAI(p,syms,level,since,appetite,energy,notes,durationDays,detected){
  if(!window.PC||!PC.configured||!PC.session||!user||!user.cloud) return;
+ const card=$('symResult');
  const box=document.createElement('div'); box.className='disclaimer'; box.style.marginTop='12px';
  box.innerHTML='🤖 <b>PawCare AI</b> is reviewing this case…';
- $('symptomResult').appendChild(box);
+ // Place INSIDE the result card, right after the title — visible without hunting below the buttons
+ const h3=card?card.querySelector('h3'):null;
+ if(card&&h3&&h3.nextElementSibling){ h3.after(box); } else { $('symptomResult').appendChild(box); }
+ const showUnavailable=(reason)=>{ box.innerHTML='🤖 <b>PawCare AI</b> unavailable ('+esc(reason||'network')+') — the safety result above is complete.'; };
  (async()=>{
    try{
-     const token=await window.pcToken(); if(!token){ box.remove(); return; }
+     const token=await window.pcToken(); if(!token){ showUnavailable('no_session'); return; }
      const r=await fetch('/api/symptom-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({petName:p.name,petType:p.type,petBreed:p.breed,symptoms:syms.map(s=>s.label),since,appetite,energy,notes,ruleLevel:level,durationDays:durationDays||0,detectedFromNotes:detected||[]})});
      const d=await r.json().catch(()=>({}));
-     if(!r.ok||d.fallback||!d.ai){ box.remove(); return; }
-     box.innerHTML='<b>🤖 PawCare AI suggestion</b><br>'+esc(d.ai.summary)
-       +'<ul>'+(d.ai.actions||[]).map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>'
-       +(d.ai.watchFor&&d.ai.watchFor.length?'<b>Watch for:</b> '+esc(d.ai.watchFor.join('; '))+'<br>':'')
-       +'<small>AI guidance only — not a diagnosis. The alert level above is set by PawCare safety rules.</small>';
-   }catch(e){ box.remove(); }
+     if(!r.ok||d.fallback||!d.ai){ showUnavailable(d.reason||('http_'+r.status)); return; }
+     const ai=d.ai;
+     // Merge levels: AI can escalate, never de-escalate below the safety floor
+     const RANK={LOW:0,MEDIUM:1,HIGH:2,URGENT:3};
+     let merged=level;
+     if(ai.levelSuggestion&&RANK[ai.levelSuggestion]>RANK[merged]) merged=ai.levelSuggestion;
+     if(merged!==level&&card){
+       card.classList.remove('low','medium','high','urgent'); card.classList.add(merged.toLowerCase());
+       const pill=card.querySelector('.pill');
+       if(pill){ pill.textContent=pill.textContent.replace(/^(LOW|MEDIUM|HIGH|URGENT)/,merged); pill.className='pill '+(merged==='LOW'?'green':merged==='URGENT'?'red':'amber'); }
+       const h=card.querySelector('h3');
+       if(h) h.textContent=merged==='URGENT'?'🚨 URGENT — Visit a vet / emergency today':(p.type==='bird'?'⚠️ HIGH — Avian vet visit today':'⚠️ HIGH — Vet visit recommended today');
+       const spans=card.querySelectorAll('.risk-meter span');
+       const meterCls=merged==='LOW'?'on-low':merged==='MEDIUM'?'on-med':merged==='HIGH'?'on-high':'on-urgent';
+       const meterOn=RANK[merged]+1;
+       spans.forEach((s,i)=>{ s.className=i<meterOn?meterCls:''; });
+     }
+     box.innerHTML='<b>🤖 PawCare AI</b>'+(merged!==level?' ⬆️ <b>AI escalated this alert to '+merged+'</b> (safety level was '+level+')':'')
+       +(ai.detectedSymptoms&&ai.detectedSymptoms.length?'<br><small>Detected from your notes: '+esc(ai.detectedSymptoms.join(', '))+(ai.durationDays?' · ~'+ai.durationDays+' day(s)':'')+'</small>':'')
+       +'<br>'+esc(ai.summary)
+       +(ai.actions&&ai.actions.length?'<ul>'+ai.actions.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>':'')
+       +(ai.watchFor&&ai.watchFor.length?'<b>Watch for:</b> '+esc(ai.watchFor.join('; '))+'<br>':'')
+       +'<small>AI guidance only — not a diagnosis. Final level is the higher of the safety rules and the AI assessment.</small>';
+   }catch(e){ showUnavailable('network_error'); }
  })();
 }
 function runSymptomCheck(){
