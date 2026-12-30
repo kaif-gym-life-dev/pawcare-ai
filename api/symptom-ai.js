@@ -33,12 +33,13 @@ module.exports = async (req, res) => {
       'Level guide: URGENT = breathing difficulty, seizure/fit/collapse, bleeding/blood, cannot urinate, poisoning signs, severe injury. HIGH = not eating, eye closed/cannot open/swollen, fluffed-up/hiding/lethargic — especially in birds/rabbits/small pets, which hide illness and decline within hours — or symptoms lasting 3+ days. MEDIUM = mild symptoms under 2 days in a normally active dog/cat. LOW = tiny, transient issue, pet otherwise normal.',
       'Pet: ' + JSON.stringify({ name: b.petName || '', type: b.petType || '', breed: b.petBreed || '' }),
       'Symptoms ticked by owner: ' + JSON.stringify(b.symptoms || []),
+      'Custom symptoms typed by owner (NOT in the preset list — assess these carefully, they may be the most important clue): ' + JSON.stringify(b.customSymptoms || []),
       'Since (dropdown): ' + (b.since || '') + ' | Appetite: ' + (b.appetite || '') + ' | Energy: ' + (b.energy || ''),
       'Owner notes (authoritative — detect symptoms and duration from these even if not ticked): ' + (b.notes || 'none'),
       'Engine-detected duration: ' + (b.durationDays || 0) + ' day(s). Engine-detected symptom ids: ' + JSON.stringify(b.detectedFromNotes || []),
       'Species rules: birds/rabbits hide illness. Eye closed/cannot open 2+ days, not eating, or fluffed-up/hiding in a bird or rabbit = HIGH (vet today). Use species-appropriate words (droppings, chirping, feathers for birds).',
       'Reply with ONLY valid JSON (no markdown fences) in this exact shape:',
-      '{"levelSuggestion":"LOW|MEDIUM|HIGH|URGENT","detectedSymptoms":["plain-words symptoms you detected in the notes"],"durationDays":0,"summary":"2-3 sentence plain-language explanation in simple English","actions":["3-5 practical next steps"],"causes":["possible general causes, worded as possibilities, not a diagnosis"],"watchFor":["warning signs that mean vet now"]}',
+      '{"levelSuggestion":"LOW|MEDIUM|HIGH|URGENT","detectedSymptoms":["plain-words symptoms you detected in the notes/custom symptoms"],"durationDays":0,"summary":"2-3 sentence plain-language explanation in simple English, species-specific","actions":["3-4 practical next steps, vet-first wording when HIGH/URGENT, never suggest watch-and-wait then"],"causes":["exactly 3 species-specific possible causes, worded as possibilities, not a diagnosis — never dog/cat causes for a bird"],"watchFor":["warning signs that mean vet now"]}',
       'Keep wording empathetic, simple, and safe. Mention fresh water, rest, and not giving human medicines unless a vet advises. For eye problems: never advise forcing the eye open or home drops.'
     ].join('\n');
 

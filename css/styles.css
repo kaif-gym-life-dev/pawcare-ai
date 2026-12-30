@@ -134,6 +134,9 @@ label{font-weight:900;font-size:.88rem;display:block;margin-top:6px}
 .sym-chip{display:flex;gap:9px;align-items:center;background:var(--cream);border:2px solid var(--line);border-radius:14px;padding:11px 12px;font-weight:800;font-size:.9rem;cursor:pointer}
 .sym-chip:has(input:checked){border-color:var(--orange);background:#FFEDD5}
 .sym-chip input{width:auto;margin:0;accent-color:var(--orange)}
+.custom-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.custom-chip{background:#FFEDD5;border:1.5px solid var(--orange);color:#9A3412;border-radius:999px;padding:6px 8px 6px 14px;font-weight:800;font-size:.88rem;display:inline-flex;gap:8px;align-items:center}
+.custom-chip button{background:none;border:none;color:#9A3412;font-weight:900;font-size:.95rem;line-height:1}
 .result-card{border-radius:22px;padding:24px;margin-top:16px;border:3px solid}
 .result-card.low{background:#F0FDF4;border-color:#86EFAC}.result-card.medium{background:#FFFBEB;border-color:#FCD34D}.result-card.high{background:#FFF7ED;border-color:#FB923C}.result-card.urgent{background:#FEF2F2;border-color:#FCA5A5}
 .risk-meter{display:flex;gap:6px;margin:12px 0}.risk-meter span{flex:1;height:12px;border-radius:999px;background:#E7E5E4}.risk-meter span.on-low{background:var(--green)}.risk-meter span.on-med{background:var(--amber)}.risk-meter span.on-high{background:var(--orange)}.risk-meter span.on-urgent{background:var(--red)}

@@ -244,6 +244,13 @@
         <p class="muted">Tick everything you notice today. PawCare AI uses symptom scoring + red flags to guide you. This is guidance, not diagnosis.</p>
         <label class="flabel">What is happening? (select all that apply)</label>
         <div id="symptomGrid" class="symptom-grid"></div>
+        <label>Other symptom not listed? Type your own</label>
+        <div class="inline-form">
+          <input id="customSymInput" maxlength="60" placeholder="e.g. head tilt, wing drooping, beak discharge…" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomSymptom();}">
+          <button type="button" class="btn btn-primary" onclick="addCustomSymptom()">+ Add</button>
+        </div>
+        <div id="customSymChips" class="custom-chips"></div>
+        <p class="muted" style="margin:-4px 0 10px">Typed symptoms are also read by PawCare AI — describe exactly what you see.</p>
         <div class="form-row">
           <div><label>Since when?</label><select id="symSince"><option value="today">Today / last few hours</option><option value="1day">1 day</option><option value="2days">2–3 days</option><option value="week">More than a week</option></select></div>
           <div><label>Appetite today</label><select id="symAppetite"><option value="normal">Eating normally</option><option value="less">Eating less</option><option value="none">Not eating at all</option></select></div>
