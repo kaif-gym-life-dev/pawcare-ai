@@ -277,7 +277,8 @@ function parseSymptomNotes(notes){
  const add=(id,cond)=>{ if(cond) found.add(id); };
  const eyeStrong=/\beyes?\b[^.]{0,60}\b(clos(ed|e)|shut|sealed|swollen|swelling|stuck)\b/.test(t)
    || /\b(clos(ed|e)|shut|sealed)\b[^.]{0,40}\beyes?\b/.test(t)
-   || /(cannot|can not|can't|cant|unable|not able|won't|wont) open[^.]{0,30}\beyes?\b/.test(t)
+   || /(cannot|can not|can't|cant|unable|not able|isn't able|is not able|won't|wont)\s+(to\s+)?open[^.]{0,30}\beyes?\b/.test(t)
+   || (/\beyes?\b/.test(t) && /\b(cannot|can't|unable|not able|isn't able|is not able|won't|wont)\b[^.]{0,60}\bopen\b/.test(t))
    || /\beyes?\b[^.]{0,40}(red|discharge|watery|pus|painful|sore)/.test(t);
  add('eye', /\beyes?\b/.test(t));
  add('breathing', /\b(breath|breathing|wheez|gasp|panting heavily|open.mouth breathing)\b/.test(t));
@@ -355,7 +356,8 @@ function runSymptomCheck(){
  const smallPrey=['bird','rabbit','other'].includes(p.type);
  // Species-aware escalation floors: prey animals hide illness; a stuck-closed eye is never "watch 24h"
  let floor=null, escalation='';
- if(smallPrey && parsed.eyeStrong && durationDays>=2){ floor='HIGH'; escalation='Birds/small pets hide illness and can decline quickly — an eye closed/cannot open for '+durationDays+' day(s) needs a vet today, not home monitoring.'; }
+ if(smallPrey && hasEye && durationDays>=3){ floor='HIGH'; escalation='An eye problem in a bird/small pet lasting '+durationDays+' day(s) needs a vet today — birds hide illness and can decline fast, so do not watch-and-wait.'; }
+ else if(smallPrey && parsed.eyeStrong && durationDays>=2){ floor='HIGH'; escalation='Birds/small pets hide illness and can decline quickly — an eye closed/cannot open for '+durationDays+' day(s) needs a vet today, not home monitoring.'; }
  else if(parsed.eyeStrong && durationDays>=4){ floor='HIGH'; escalation='An eye that has stayed closed/cannot open for '+durationDays+' day(s) is a prompt vet problem, not a watch-and-wait problem.'; }
  else if(smallPrey && checked.includes('not_eating') && durationDays>=1){ floor='HIGH'; escalation='A bird/small pet that is not eating can deteriorate within hours — vet today.'; }
  else if(smallPrey && checked.includes('lethargy') && (durationDays>=2 || hasEye)){ floor='HIGH'; escalation='Lethargy/hiding in a bird or small pet lasting 2+ days (or with an eye problem) needs a vet today.'; }
