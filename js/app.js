@@ -24,7 +24,28 @@ function currentPet(){ return pets.find(p=>p.id===selPetId) || pets[0] || null; 
 function isPro(){ return plan?.plan==='pro'; }
 const FREE_CHECKS = 3;
 function freeChecksLeft(){ return Math.max(0, FREE_CHECKS - logs.filter(l=>l.user===user?.email).length); }
-function saveAll(){ store.set('user',user);store.set('pets',pets);store.set('selPet',selPetId);store.set('logs',logs);store.set('washes',washes);store.set('weights',weights);store.set('tasks',tasks);store.set('plan',plan); }
+function saveAll(){ store.set('user',user);store.set('pets',pets);store.set('selPet',selPetId);store.set('logs',logs);store.set('washes',washes);store.set('weights',weights);store.set('tasks',tasks);store.set('plan',plan); cloudSaveSoon(); }
+// ── Cloud sync (Stage 2): localStorage stays as offline cache; Supabase user_data is the synced copy ──
+function cloudState(){ return {pets,selPetId,logs,washes,weights,tasks,plan}; }
+function applyCloudState(d){ if(!d||typeof d!=='object')return; if(Array.isArray(d.pets))pets=d.pets; if(d.selPetId)selPetId=d.selPetId; if(Array.isArray(d.logs))logs=d.logs; if(Array.isArray(d.washes))washes=d.washes; if(Array.isArray(d.weights))weights=d.weights; if(Array.isArray(d.tasks))tasks=d.tasks; if(d.plan)plan=d.plan; }
+let cloudTimer=null;
+function cloudSaveSoon(){
+  if(!window.PC||!PC.configured||!PC.session||!user||!user.cloud||!user.id) return;
+  clearTimeout(cloudTimer);
+  cloudTimer=setTimeout(async()=>{ try{ await PC.client.from('user_data').upsert({user_id:user.id,data:cloudState(),updated_at:new Date().toISOString()}); }catch(e){} },600);
+}
+async function cloudLoadOrMigrate(){
+  try{
+    const {data} = await PC.client.from('user_data').select('data').eq('user_id',user.id).maybeSingle();
+    if(data && data.data && Object.keys(data.data).length){ applyCloudState(data.data); }
+    else { await PC.client.from('user_data').upsert({user_id:user.id,data:cloudState(),updated_at:new Date().toISOString()}); }
+    const {data:sub} = await PC.client.from('subscriptions').select('*').eq('user_id',user.id).maybeSingle();
+    if(sub){
+      if(sub.status==='active' && sub.current_period_end && new Date(sub.current_period_end)>new Date()) plan={plan:'pro',billing:sub.billing||'monthly',starts:Date.now(),txn:sub.razorpay_payment_id||''};
+      else if(plan && plan.plan==='pro' && sub.status!=='active') plan={plan:'trial',billing:'monthly',starts:Date.now()};
+    }
+  }catch(e){}
+}
 
 // ── Landing mascot ──
 const MASCOT_TEXT = {
@@ -82,11 +103,36 @@ function seedDemoPets(){
  washes=[{petId:bruno.id,date:Date.now()-20*864e5,shampoo:'Pet shampoo (normal)'}];
  ensureTasks(bruno);
 }
-function submitAuth(){
+async function finishCloudLogin(name,email,session){
+ PC.session=session;
+ user={name,email,id:session.user.id,cloud:true};
+ if(!plan) plan={plan:'trial',billing:'monthly',starts:Date.now()};
+ await cloudLoadOrMigrate();
+ seedDemoPets(); saveAll(); closeModal('authModal');
+ toast('🎉 Welcome, '+name.split(' ')[0]+'! Your pets are saved in the cloud ☁️');
+ $('landing').classList.add('hidden'); $('app').classList.remove('hidden'); refreshAll(); showPage(pendingPage||'dashboard'); pendingPage=null;
+}
+async function submitAuth(){
  const email=$('authEmail').value.trim(), pass=$('authPass').value;
- if(!$('authEmail').value.includes('@')) return toast('⚠️ Please enter a valid email');
- if(pass.length<4) return toast('⚠️ Password should be at least 4 characters (demo)');
+ if(!email.includes('@')) return toast('⚠️ Please enter a valid email');
+ if(pass.length<6) return toast('⚠️ Password needs at least 6 characters');
  let name = $('authName').value.trim() || email.split('@')[0];
+ // ── Stage 2: real Supabase auth when configured ──
+ if(window.initCloud && window.initCloud()){
+   try{
+     if(authMode==='signup'){
+       const {data,error} = await PC.client.auth.signUp({email,password:pass,options:{data:{display_name:name},emailRedirectTo:location.origin+'/'}});
+       if(error) return toast('⚠️ '+error.message);
+       if(data.session) return await finishCloudLogin(name,email,data.session);
+       toast('📧 Account created! Check your inbox to confirm your email, then login.'); setAuthMode('login'); return;
+     }
+     const {data,error} = await PC.client.auth.signInWithPassword({email,password:pass});
+     if(error) return toast('⚠️ '+error.message);
+     const metaName = data.user && data.user.user_metadata && data.user.user_metadata.display_name;
+     return await finishCloudLogin(metaName||name,email,data.session);
+   }catch(e){ return toast('⚠️ Cloud login failed — check connection and try again'); }
+ }
+ // ── Fallback: local demo auth (when Supabase not configured yet) ──
  const users = store.get('users',[]);
  if(authMode==='signup'){
    if(users.find(u=>u.email===email)) return toast('⚠️ Account exists — please login');
@@ -107,7 +153,11 @@ function demoLogin(){
  seedDemoPets(); saveAll(); closeModal('authModal'); toast('👀 Logged in as Demo · Bruno is waiting 🐶');
  $('landing').classList.add('hidden'); $('app').classList.remove('hidden'); refreshAll(); showPage(pendingPage||'dashboard'); pendingPage=null;
 }
-function logout(){ user=null; store.set('user',null); location.reload(); }
+async function logout(){
+ try{ if(window.PC && PC.configured && PC.session) await PC.client.auth.signOut(); }catch(e){}
+ Object.keys(localStorage).filter(k=>k.startsWith('pawcare_')).forEach(k=>localStorage.removeItem(k));
+ location.reload();
+}
 
 // ── Pets ──
 function idealForBreed(breed,type){
@@ -219,6 +269,25 @@ function renderCare(){
 function buildSymptomGrid(){
  $('symptomGrid').innerHTML = SYMPTOMS.map(s=>`<label class="sym-chip"><input type="checkbox" class="sym-check" value="${s.id}"> ${s.label}</label>`).join('');
 }
+// ── Gemini enrichment (Stage 2): adds AI guidance under the rule-based result; rule level always wins ──
+function enrichSymptomAI(p,syms,level,since,appetite,energy,notes){
+ if(!window.PC||!PC.configured||!PC.session||!user||!user.cloud) return;
+ const box=document.createElement('div'); box.className='disclaimer'; box.style.marginTop='12px';
+ box.innerHTML='🤖 <b>PawCare AI</b> is reviewing this case…';
+ $('symptomResult').appendChild(box);
+ (async()=>{
+   try{
+     const token=await window.pcToken(); if(!token){ box.remove(); return; }
+     const r=await fetch('/api/symptom-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({petName:p.name,petType:p.type,petBreed:p.breed,symptoms:syms.map(s=>s.label),since,appetite,energy,notes,ruleLevel:level})});
+     const d=await r.json().catch(()=>({}));
+     if(!r.ok||d.fallback||!d.ai){ box.remove(); return; }
+     box.innerHTML='<b>🤖 PawCare AI suggestion</b><br>'+esc(d.ai.summary)
+       +'<ul>'+(d.ai.actions||[]).map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>'
+       +(d.ai.watchFor&&d.ai.watchFor.length?'<b>Watch for:</b> '+esc(d.ai.watchFor.join('; '))+'<br>':'')
+       +'<small>AI guidance only — not a diagnosis. The alert level above is set by PawCare safety rules.</small>';
+   }catch(e){ box.remove(); }
+ })();
+}
 function runSymptomCheck(){
  const p=currentPet();
  if(!p) return toast('🐾 Add a pet first (My Pets)');
@@ -267,6 +336,7 @@ function runSymptomCheck(){
  </div>`;
  $('symResult').scrollIntoView({behavior:'smooth',block:'start'});
  toast(level==='LOW'?'🟢 Low alert — home care & watch':level==='URGENT'?'🚨 Urgent — vet today!':'🟠 '+level+' alert — '+p.name);
+ enrichSymptomAI(p,syms,level,since,appetite,energy,notes);
  renderDashboard();
 }
 
@@ -363,6 +433,7 @@ function logWash(){
 // ── Dashboard ──
 function renderDashboard(){
  const p=currentPet();
+ renderPricing(); // keep sidebar Free-Trial counter in sync after symptom checks
  $('dashPetCards').innerHTML = pets.length? pets.map(x=>{
    const ws=weightStatus(x); const myLogs=logs.filter(l=>l.petId===x.id);
    const lastLog=myLogs[0];
@@ -417,13 +488,46 @@ function renderPricing(){
  $('sidePlan').innerHTML = pro? '👑 <b>PawCare Pro</b><br><small>'+(plan.billing==='yearly'?'Yearly ₹999':'Monthly ₹99')+' · Active ✓</small>' : '🎁 Free Trial<br><small>'+freeChecksLeft()+' checks left · <a href="#" onclick="showPage(\'pricing\');return false" style="color:#9A3412;text-decoration:underline">Upgrade ₹99 →</a></small><br>';
  $('userChip').innerHTML = user? `<b>👋 ${esc(user.name)}</b><br><small>${esc(user.email)} ${pro?'· 👑 Pro':''}</small>` : '';
 }
-function payNow(){
+async function payNow(){
  const amt = billing==='monthly'?99:999;
+ // ── Stage 2: real Razorpay checkout for cloud (Supabase) users ──
+ if(window.PC && PC.configured && PC.session && user && user.cloud){
+   const btn=$('payBtn'); const oldText=btn.textContent; btn.disabled=true; btn.textContent='Processing…';
+   try{
+     const token=await window.pcToken();
+     if(!token) throw new Error('Session expired — please logout and login again');
+     const r=await fetch('/api/razorpay-order',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({billing,token})});
+     const d=await r.json().catch(()=>({}));
+     if(!r.ok) throw new Error(d.error||'Could not start payment. Check that /api functions are deployed with Vercel env vars.');
+     if(!window.Razorpay) throw new Error('Razorpay checkout failed to load — check your connection');
+     const rzp=new Razorpay({
+       key:d.key_id, amount:d.amount, currency:d.currency||'INR', order_id:d.order_id,
+       name:'PawCare AI', description:billing==='yearly'?'Pro Yearly · ₹999':'Pro Monthly · ₹99',
+       prefill:{name:user.name||'',email:user.email||''}, theme:{color:'#0F766E'},
+       handler: async function(resp){
+         try{
+           const vr=await fetch('/api/razorpay-verify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(await window.pcToken())},body:JSON.stringify({razorpay_order_id:resp.razorpay_order_id,razorpay_payment_id:resp.razorpay_payment_id,razorpay_signature:resp.razorpay_signature})});
+           const vd=await vr.json().catch(()=>({}));
+           if(!vr.ok||!vd.success) throw new Error(vd.error||'Payment verification failed');
+           plan={plan:'pro',billing,starts:Date.now(),txn:resp.razorpay_payment_id}; saveAll();
+           $('paySuccessText').textContent='Welcome to PawCare Pro 👑 — '+(billing==='monthly'?'₹99/month':'₹999/year')+' activated!';
+           $('invoiceBox').innerHTML=`<b>Invoice</b><br>Plan: PawCare Pro (${billing})<br>Amount: ₹${amt}<br>Payment ID: ${esc(resp.razorpay_payment_id)}<br>Date: ${fmtDate(Date.now())}<br>Email: ${esc(user.email||'—')}<br><small>Valid ${billing==='yearly'?'365':'30'} days from payment. Keep your Payment ID for support.</small>`;
+           $('payModal').classList.remove('hidden'); renderPricing(); toast('👑 Pro activated! Unlimited checks unlocked');
+         }catch(e){ toast('⚠️ '+e.message+' — if money was deducted, Pro activates automatically via webhook within a few minutes'); }
+       },
+       modal:{ondismiss:function(){ toast('Payment cancelled — you were not charged if UPI payment was not completed'); }}
+     });
+     rzp.open();
+   }catch(e){ toast('⚠️ '+e.message); }
+   finally{ btn.disabled=false; btn.textContent=oldText; renderPricing(); }
+   return;
+ }
+ // ── Demo checkout (local/demo-login users, or before Supabase is configured) ──
  const txn='TXN'+Math.floor(100000+Math.random()*900000);
  plan={plan:'pro',billing,starts:Date.now(),txn};
  saveAll();
  $('paySuccessText').textContent='Welcome to PawCare Pro 👑 — '+(billing==='monthly'?'₹99/month':'₹999/year')+' activated!';
- $('invoiceBox').innerHTML=`<b>Invoice (demo)</b><br>Plan: PawCare Pro (${billing})<br>Amount: ₹${amt}<br>Transaction: ${txn}<br>Date: ${fmtDate(Date.now())}<br>Email: ${esc(user?.email||'—')}<br><small>Demo payment — connect Razorpay for real receipts.</small>`;
+ $('invoiceBox').innerHTML=`<b>Invoice (demo)</b><br>Plan: PawCare Pro (${billing})<br>Amount: ₹${amt}<br>Transaction: ${txn}<br>Date: ${fmtDate(Date.now())}<br>Email: ${esc(user?.email||'—')}<br><small>Demo payment — login with a cloud account for real Razorpay checkout.</small>`;
  $('payModal').classList.remove('hidden'); renderPricing(); toast('👑 Pro activated! Unlimited checks unlocked');
 }
 // ── Refresh ──
@@ -439,6 +543,21 @@ buildSymptomGrid();
  const today=new Date().toISOString().slice(0,10);
  const wl=$('washLast'); if(wl) wl.value=today;
  if(store.get('user',null)){ user=store.get('user',null); }
+ if(window.initCloud) window.initCloud();
  refreshAll();
+ // Restore a Supabase session (Stage 2) and load cloud data if present
+ (async function restoreCloudSession(){
+   try{
+     if(!window.PC||!PC.configured) return;
+     const {data}=await PC.client.auth.getSession();
+     if(!data||!data.session) return;
+     PC.session=data.session;
+     const u=data.session.user;
+     user={name:(u.user_metadata&&u.user_metadata.display_name)||u.email.split('@')[0],email:u.email,id:u.id,cloud:true};
+     await cloudLoadOrMigrate();
+     saveAll(); refreshAll();
+     if(!$('app').classList.contains('hidden')) renderDashboard();
+   }catch(e){}
+ })();
 })();
 document.addEventListener('click',e=>{ if(e.target.id==='authModal') closeModal('authModal'); });

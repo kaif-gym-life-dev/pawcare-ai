@@ -32,12 +32,13 @@ Demo login: click **Try demo account** in the app (seeds a demo dog "Bruno").
 `vercel.json` is already included (SPA rewrite + headers).
 
 ## Tech
-Vanilla HTML/CSS/JS (`index.html`, `css/styles.css`, `js/app.js`, `js/data.js`) · localStorage demo DB · No dependencies → fast & free to host.
+Vanilla HTML/CSS/JS (`index.html`, `css/styles.css`, `js/app.js`, `js/data.js`, `js/cloud.js`, `js/config.js`) + Vercel serverless functions in `api/` (Razorpay order/verify/webhook, Gemini symptom AI). Supabase (Postgres + Auth, RLS) is the cloud DB; localStorage remains an offline cache and powers the local demo login. No dependencies to install → fast & free to host.
 
-## Before real launch (Roadmap)
-1. **Real users/DB:** replace localStorage in `js/app.js` (`store` object) with Firebase Auth + Firestore, or Supabase.
-2. **Real payments:** Razorpay (UPI/cards) — replace `payNow()` demo with Razorpay Checkout; verify webhook signature server-side; store subscription status + renewal dates.
-3. **Real AI:** send symptom answers to an LLM API (OpenAI/Gemini) with a strict medical-safety prompt + vet escalation rules; keep the red-flag logic as a safety layer. Add disclaimers & vet-consult CTA.
+## Stage 2 (implemented — needs one-time account setup)
+Real Supabase email login + cloud sync (`user_data`), Razorpay ₹99/₹999 checkout with server-side verification + webhook-driven subscriptions, and Gemini enrichment of symptom results (rule-based red-flag triage always wins; AI falls back gracefully). **Follow `SETUP_STAGE2.md`** for SQL, publishable-key and Vercel env-var steps.
+
+## Remaining roadmap
+1. **Reminders:** push notifications (Web Push / WhatsApp via Twilio) for vaccine/wash dates.
 4. **Reminders:** push notifications (Web Push / WhatsApp via Twilio) for vaccine/wash dates.
 5. **SEO:** add Open Graph tags + screenshots for sharing; connect custom domain when ready.
 6. **Legal:** Terms/Privacy pages, "not a substitute for vet care" disclaimer (already on symptom results).
