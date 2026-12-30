@@ -32,7 +32,9 @@ module.exports = async (req, res) => {
       'Pet: ' + JSON.stringify({ name: b.petName || '', type: b.petType || '', breed: b.petBreed || '' }),
       'Symptoms noticed: ' + JSON.stringify(b.symptoms || []),
       'Since: ' + (b.since || '') + ' | Appetite: ' + (b.appetite || '') + ' | Energy: ' + (b.energy || ''),
-      'Owner notes: ' + (b.notes || 'none'),
+      'Owner notes (authoritative for symptoms and duration — trust the LONGER duration if notes conflict with the dropdown): ' + (b.notes || 'none'),
+      'Detected duration: ' + (b.durationDays || 0) + ' day(s). Detected from notes: ' + JSON.stringify(b.detectedFromNotes || []),
+      'Species rules: birds and rabbits hide illness and decline fast. An eye closed/cannot open for 2+ days, not eating, or fluffed-up/hiding in a bird or rabbit means a vet TODAY — say so clearly. Use species-appropriate words (droppings, chirping, feathers for birds; never stool/vomit diary language for birds).',
       'Reply with ONLY valid JSON (no markdown fences) in this exact shape:',
       '{"summary":"2-3 sentence plain-language explanation in simple English","actions":["3-5 practical next steps"],"causes":["possible general causes, worded as possibilities, not a diagnosis"],"watchFor":["warning signs that mean vet now"]}',
       'Keep wording empathetic, simple, and safe. Mention fresh water, rest, and not giving human medicines unless a vet advises.'

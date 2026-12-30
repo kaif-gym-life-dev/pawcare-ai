@@ -269,8 +269,48 @@ function renderCare(){
 function buildSymptomGrid(){
  $('symptomGrid').innerHTML = SYMPTOMS.map(s=>`<label class="sym-chip"><input type="checkbox" class="sym-check" value="${s.id}"> ${s.label}</label>`).join('');
 }
+// ── Notes parser (Stage 2 fix): free-text notes are authoritative — detect symptoms + REAL duration from them ──
+const WORDNUM={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+function parseSymptomNotes(notes){
+ const t=' '+String(notes||'').toLowerCase()+' ';
+ const found=new Set(); let durationDays=0;
+ const add=(id,cond)=>{ if(cond) found.add(id); };
+ const eyeStrong=/\beyes?\b[^.]{0,60}\b(clos(ed|e)|shut|sealed|swollen|swelling|stuck)\b/.test(t)
+   || /\b(clos(ed|e)|shut|sealed)\b[^.]{0,40}\beyes?\b/.test(t)
+   || /(cannot|can not|can't|cant|unable|not able|won't|wont) open[^.]{0,30}\beyes?\b/.test(t)
+   || /\beyes?\b[^.]{0,40}(red|discharge|watery|pus|painful|sore)/.test(t);
+ add('eye', /\beyes?\b/.test(t));
+ add('breathing', /\b(breath|breathing|wheez|gasp|panting heavily|open.mouth breathing)\b/.test(t));
+ add('seizure', /\b(seizure|seizures|convulsion|fits?|collapse|collapsed)\b/.test(t));
+ add('blood', /\b(blood|bleeding|bleeds)\b/.test(t));
+ add('not_eating', /(not eating|won't eat|wont eat|stopped eating|refusing food|no interest in (food|eating)|hasn't eaten|hasnt eaten|not been eating)/.test(t));
+ add('vomiting', /\b(vomit|vomiting|throwing up|threw up)\b/.test(t));
+ add('diarrhea', /\b(diarrh(o)?ea|loose motion|watery stool|runny stool)\b/.test(t));
+ add('cough', /\b(cough|coughing|sneez|sternut)\b/.test(t));
+ add('not_drinking', /(not drinking|refusing water|won't drink|stopped drinking)/.test(t));
+ add('limping', /\b(limp|limping|favoring|favouring|favoring a leg)\b/.test(t));
+ add('urine', /(not urinating|not peeing|straining to (urinate|pee)|no urine)/.test(t));
+ add('itching', /\b(itching|itchy|scratching a lot)\b/.test(t));
+ add('hairfall', /\b(hair fall|hairfall|bald|feather loss|losing feathers|plucking)\b/.test(t));
+ add('lethargy', /\b(lethargic|fluffed up|puffed up|sitting fluffed|very weak|barely moving|very sleepy)\b/.test(t));
+ add('behavior', /\b(hiding|hiding away|not chirping|quieter than usual|behavi(o)?ur change|stopped chirping)\b/.test(t));
+ add('swelling', /\b(wound|injury|injured|swollen|swelling|bite)\b/.test(t));
+ add('drooling', /\b(drool|drooling|saliva)\b/.test(t));
+ add('fever_feel', /\b(fever|hot (ears|nose|body))\b/.test(t));
+ const bump=d=>{ if(d>durationDays) durationDays=d; };
+ let m; const reNum=/(\d+)\s*(days?|weeks?|months?)/g;
+ while((m=reNum.exec(t))){ let n=+m[1]; if(m[2].indexOf('week')===0)n*=7; if(m[2].indexOf('month')===0)n*=30; bump(n); }
+ const reWord=/\b(one|two|three|four|five|six|seven|eight|nine|ten)\s+(days?|weeks?)\b/g;
+ while((m=reWord.exec(t))){ let n=WORDNUM[m[1]]; if(m[2].indexOf('week')===0)n*=7; bump(n); }
+ if(/more than (a|one) week|over a week/.test(t)) bump(8);
+ else if(/\ba week\b|\bone week\b/.test(t)) bump(7);
+ if(/\b(few|several) days\b/.test(t)) bump(3);
+ if(/more than (a |one )?month/.test(t)) bump(30);
+ if(/\byesterday\b|\blast night\b/.test(t)) bump(1);
+ return {found:[...found],durationDays,eyeStrong};
+}
 // ── Gemini enrichment (Stage 2): adds AI guidance under the rule-based result; rule level always wins ──
-function enrichSymptomAI(p,syms,level,since,appetite,energy,notes){
+function enrichSymptomAI(p,syms,level,since,appetite,energy,notes,durationDays,detected){
  if(!window.PC||!PC.configured||!PC.session||!user||!user.cloud) return;
  const box=document.createElement('div'); box.className='disclaimer'; box.style.marginTop='12px';
  box.innerHTML='🤖 <b>PawCare AI</b> is reviewing this case…';
@@ -278,7 +318,7 @@ function enrichSymptomAI(p,syms,level,since,appetite,energy,notes){
  (async()=>{
    try{
      const token=await window.pcToken(); if(!token){ box.remove(); return; }
-     const r=await fetch('/api/symptom-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({petName:p.name,petType:p.type,petBreed:p.breed,symptoms:syms.map(s=>s.label),since,appetite,energy,notes,ruleLevel:level})});
+     const r=await fetch('/api/symptom-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({petName:p.name,petType:p.type,petBreed:p.breed,symptoms:syms.map(s=>s.label),since,appetite,energy,notes,ruleLevel:level,durationDays:durationDays||0,detectedFromNotes:detected||[]})});
      const d=await r.json().catch(()=>({}));
      if(!r.ok||d.fallback||!d.ai){ box.remove(); return; }
      box.innerHTML='<b>🤖 PawCare AI suggestion</b><br>'+esc(d.ai.summary)
@@ -291,21 +331,39 @@ function enrichSymptomAI(p,syms,level,since,appetite,energy,notes){
 function runSymptomCheck(){
  const p=currentPet();
  if(!p) return toast('🐾 Add a pet first (My Pets)');
- const checked=[...document.querySelectorAll('.sym-check:checked')].map(c=>c.value);
- if(!checked.length) return toast('⚠️ Please tick at least one symptom');
+ const notes=$('symNotes').value.trim();
+ const parsed=parseSymptomNotes(notes);
+ let checked=[...document.querySelectorAll('.sym-check:checked')].map(c=>c.value);
+ const detected=parsed.found.filter(id=>!checked.includes(id));
+ // Auto-tick symptoms detected in the notes so the UI reflects what was used
+ detected.forEach(id=>{ const el=document.querySelector('.sym-check[value="'+id+'"]'); if(el) el.checked=true; });
+ checked=[...new Set([...checked,...parsed.found])];
+ if(!checked.length) return toast('⚠️ Please tick at least one symptom — or describe it in the notes');
  if(!isPro() && freeChecksLeft()<=0){ toast('👑 Free trial checks over — upgrade for ₹99/month unlimited'); showPage('pricing'); return; }
  const syms=SYMPTOMS.filter(s=>checked.includes(s.id));
  let score=syms.reduce((a,s)=>a+s.pts,0);
  const since=$('symSince').value, appetite=$('symAppetite').value, energy=$('symEnergy').value;
- if(since==='week') score+=2; else if(since==='2days') score+=1;
+ // Effective duration: the longer of the dropdown and what the notes actually say (notes win)
+ const dropdownDays = since==='week'?7 : since==='2days'?3 : since==='1day'?1 : 0;
+ const durationDays = Math.max(dropdownDays, parsed.durationDays||0);
+ const effectiveSince = parsed.durationDays ? (durationDays+' day(s) — from your notes') : since;
+ if(durationDays>=5) score+=3; else if(durationDays>=3) score+=2; else if(durationDays>=2) score+=1;
  if(appetite==='none') score+=2; else if(appetite==='less') score+=1;
  if(energy==='verylow') score+=3; else if(energy==='low') score+=1;
  const red=syms.filter(s=>s.red);
+ const hasEye=checked.includes('eye');
+ const smallPrey=['bird','rabbit','other'].includes(p.type);
+ // Species-aware escalation floors: prey animals hide illness; a stuck-closed eye is never "watch 24h"
+ let floor=null, escalation='';
+ if(smallPrey && parsed.eyeStrong && durationDays>=2){ floor='HIGH'; escalation='Birds/small pets hide illness and can decline quickly — an eye closed/cannot open for '+durationDays+' day(s) needs a vet today, not home monitoring.'; }
+ else if(parsed.eyeStrong && durationDays>=4){ floor='HIGH'; escalation='An eye that has stayed closed/cannot open for '+durationDays+' day(s) is a prompt vet problem, not a watch-and-wait problem.'; }
+ else if(smallPrey && checked.includes('not_eating') && durationDays>=1){ floor='HIGH'; escalation='A bird/small pet that is not eating can deteriorate within hours — vet today.'; }
+ else if(smallPrey && checked.includes('lethargy') && (durationDays>=2 || hasEye)){ floor='HIGH'; escalation='Lethargy/hiding in a bird or small pet lasting 2+ days (or with an eye problem) needs a vet today.'; }
  let level,cls,title,verdict,actions;
  if(red.length || score>=10){ level='URGENT';cls='urgent';title='🚨 URGENT — Visit a vet / emergency today';
    verdict='One or more red-flag symptoms were selected. Do not wait and watch at home.';
    actions=['Take '+p.name+' to a vet or animal hospital today — call ahead if possible.','Keep '+p.name+' calm, warm and rested.','Do not force food, exercise or home medicines.','Carry vaccination card + note when symptoms started.'];
- } else if(score>=6){ level='HIGH';cls='high';title='⚠️ HIGH — Vet visit recommended today';
+ } else if(score>=6){ level='HIGH';cls='high';title=p.type==='bird'?'⚠️ HIGH — Avian vet visit today':'⚠️ HIGH — Vet visit recommended today';
    verdict='This combination can become serious quickly, especially if it has lasted more than a day.';
    actions=['Book a vet visit today / within 24 hours.','Offer small sips of water often; light, easy food only if '+p.name+' wants it.','Keep a symptom diary (time, vomiting/stool, eating).','Watch breathing, energy and water intake closely.'];
  } else if(score>=3){ level='MEDIUM';cls='medium';title='🟠 MEDIUM — Monitor closely for 24 hours';
@@ -315,10 +373,28 @@ function runSymptomCheck(){
    verdict='Symptoms look mild right now. Gentle home care and observation is usually enough.';
    actions=['Keep routine: water, light food, rest and a short gentle walk/play.','Observe for 24 hours — log any change in eating, energy or stool.','If symptoms increase or last beyond 1–2 days, do a fresh check / visit vet.'];
  }
+ // Apply escalation floor
+ const RANK={LOW:0,MEDIUM:1,HIGH:2,URGENT:3};
+ if(floor && RANK[floor]>RANK[level]){ level=floor; cls=floor==='URGENT'?'urgent':'high'; title=p.type==='bird'?'⚠️ HIGH — Avian vet visit today':'⚠️ HIGH — Vet visit recommended today'; verdict=escalation+' '+verdict; }
+ // Symptom / species-specific actions
+ if(hasEye){
+   const eyeActions=[
+     '👁️ Do NOT force the eye open, rub it, or put home drops/tea/creams in it.',
+     p.type==='bird' ? ('Keep '+p.name+' warm, quiet and in dim light. For travel use a dark, ventilated carrier/box lined with tissue — this calms birds.') : ('Keep '+p.name+' calm and handle the eye as little as possible.'),
+     'Tell the vet the eye has been closed/swollen for about '+Math.max(durationDays,1)+' day(s), and mention any discharge, swelling or possible injury.',
+     'Watch eating, energy and '+(p.type==='bird'?'droppings/chirping':'toilet habits')+' — report any worsening to the vet.'
+   ];
+   actions=[...eyeActions, ...actions.filter(a=>!/Book a vet|Take .*vet|home medicines/i.test(a))];
+ }
+ if(p.type==='bird'){
+   actions=actions.map(a=>a.replace(/stool\/vomit/gi,'eating, droppings and chirping').replace(/vomiting\/diarrhea/gi,'not eating or abnormal droppings').replace(/stool/gi,'droppings'));
+   actions.unshift('🐦 Birds hide illness and can decline fast — if '+p.name+' gets weaker, fluffed-up, stops eating/chirping, or breathing changes, go to an avian vet immediately. Do not wait out a 24h watch period.');
+ } else if(p.type==='rabbit'){
+   actions.unshift('🐰 Rabbits hide illness and stop eating can become an emergency within hours — if '+p.name+' is not eating or is hiding/fluffed, see a rabbit-savvy vet today.');
+ }
  const meterCls = level==='LOW'?'on-low':level==='MEDIUM'?'on-med':level==='HIGH'?'on-high':'on-urgent';
  const meterOn = level==='LOW'?1:level==='MEDIUM'?2:level==='HIGH'?3:4;
- const notes=$('symNotes').value.trim();
- logs.unshift({id:uid(),petId:p.id,petName:p.name,syms:checked,score,level,date:Date.now(),notes,user:user?.email});
+ logs.unshift({id:uid(),petId:p.id,petName:p.name,syms:checked,score,level,date:Date.now(),notes,user:user?.email,durationDays,detected});
  saveAll();
  $('symptomResult').innerHTML=`
  <div class="result-card ${cls}" id="symResult">
@@ -329,14 +405,16 @@ function runSymptomCheck(){
    <h4 style="margin:16px 0 6px">What to do now for ${esc(p.name)}:</h4><ul>${actions.map(a=>`<li>${a}</li>`).join('')}</ul>
    <h4 style="margin:12px 0 6px">Possible causes (general info only):</h4>
    <ul>${[...new Set(syms.map(s=>s.causes))].map(c=>`<li>${c}</li>`).join('')}</ul>
-   <p class="muted">Symptoms logged: ${syms.map(s=>s.label).join(', ')} · Since: ${since} · Appetite: ${appetite} · Energy: ${energy}</p>
+   <p class="muted">Symptoms logged: ${syms.map(s=>s.label).join(', ')} · Since: ${effectiveSince} · Appetite: ${appetite} · Energy: ${energy}</p>
+   ${detected.length?'<div class="warn-box">🔎 From your notes we auto-added: <b>'+detected.map(id=>{const s=SYMPTOMS.find(x=>x.id===id); return s?s.label:id;}).join(', ')+'</b>'+(parsed.durationDays?' · duration ~'+parsed.durationDays+' day(s)':'')+'. If that is wrong, untick the symptom and run the check again.</div>':''}
+   ${escalation&&floor?'<div class="warn-box" style="background:#FFF7ED;border-color:#FB923C">⬆️ <b>Escalated to '+floor+':</b> '+esc(escalation)+'</div>':''}
    ${red.length?'<div class="warn-box" style="background:#FEE2E2;border-color:#FCA5A5">🚨 <b>Red flag:</b> '+red.map(s=>s.label).join(', ')+' — treat as urgent even if score looks low.</div>':''}
    <div class="disclaimer">⚠️ PawCare AI gives guidance, <b>not a diagnosis</b> and cannot replace a vet. If you are worried, trust your instinct and visit a vet. In emergency (collapse, seizure, severe bleeding, breathing trouble) go immediately.</div>
    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary" onclick="window.print()">🖨️ Print / Save report</button><button class="btn btn-outline" onclick="showPage('care')">⏰ Add follow-up reminder</button></div>
  </div>`;
  $('symResult').scrollIntoView({behavior:'smooth',block:'start'});
  toast(level==='LOW'?'🟢 Low alert — home care & watch':level==='URGENT'?'🚨 Urgent — vet today!':'🟠 '+level+' alert — '+p.name);
- enrichSymptomAI(p,syms,level,since,appetite,energy,notes);
+ enrichSymptomAI(p,syms,level,effectiveSince,appetite,energy,notes,durationDays,detected);
  renderDashboard();
 }
 
